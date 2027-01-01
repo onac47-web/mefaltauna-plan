@@ -201,7 +201,7 @@ var D=null,mes=null,sel=null,tabSel='Montaje',vistaMes=false,semIni=null,verHech
 var MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 var NOM=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 var DCORTO=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
-var REDES={Reto:['ig','tt','yt'],Caza:['yt'],Extra:['ig','tt','yt']};
+var REDES={Reto:['ig','tt','yt'],Caza:['yt'],Extra:['yt']};  // extras y cazas: solo YouTube
 var NOMRED={ig:'Instagram',tt:'TikTok',yt:'YouTube + lista',grabado:'Grabado',montado:'Montado',fijado:'Comentario fijado'};
 var LISTA={Reto:'Reto Dominio Delta',Caza:'Caza de hits 30 Aniversario',Extra:'Sobres extra'};
 
@@ -308,7 +308,7 @@ function guionExtra(v,g){
  g.textos['YouTube · título']=(mejor?'¡Me ha salido '+mejor+'! 😱 Abro un sobre de '+t:'Abro un sobre de '+t+' 🎴 ¿merece la pena?')+' #pokemon #pokemontcg #shorts';
  g.textos['YouTube · descripción']='Sobre extra fuera del reto 🎴 '+t+' · 💸 '+P+' €\n\n¿Lo volveríais a comprar? 👇\n\nNuevo sobre de Dominio Delta cada martes, jueves y sábado · Caza de hits del 30 aniversario los domingos 🎴\nTambién en Instagram y TikTok: @mefaltauna.tcg\n\n#pokemon #pokemontcg #shorts';
  g.textos.Fijado='¿Qué sobre queréis que abra la próxima vez? 👀';
- g.tabs=['Montaje','Instagram','TikTok','YouTube','Fijado']}
+ g.tabs=['Montaje','YouTube','Fijado']}
 
 // ---------- pintar ----------
 function meses(){var m={};m[hoyIso().slice(0,7)]=1;D.Videos.forEach(function(v){if(v.fecha)m[v.fecha.slice(0,7)]=1});return Object.keys(m).sort()}
