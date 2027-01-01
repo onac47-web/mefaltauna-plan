@@ -10,3 +10,6 @@ Maqueta de la página del plan (datos de ejemplo).
 
 ## Opción 1 · Apuntar sobres desde la página
 ![Apuntar sobre](maqueta/maqueta-apuntar-sobre.png)
+
+## Opción 1 · Apuntar sobres en el ordenador
+![Apuntar sobre en ordenador](maqueta/maqueta-apuntar-sobre-escritorio.png)
