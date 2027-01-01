@@ -258,31 +258,59 @@ function guion(v){
  if(hay(v.nota))g.notas.unshift('<b>Nota:</b> '+e(v.nota));
  return g}
 function proxTexto(v){var s=siguiente(v,'Reto');if(!s)return'';return 'EL '+DIAS[fechaD(s.fecha).getDay()].toUpperCase()+', SOBRE '+s.numero}
+function pick(l,k){return l[((k%l.length)+l.length)%l.length]}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1).toLowerCase()}
+// Lo que tiene de especial este sobre, de más a menos llamativo. Cada detección trae su gancho y su título.
+function ganchosReto(v,st,num){
+ var tot=n(cfg('total_album'))||228,precio=n(cfg('precio_sobre'))||4.49,gast=st.gastado,gr=Math.floor(gast);
+ var suma=valorCartas(v),max=Math.max(n(v.c1),n(v.c2),n(v.c3)),umbral=n(cfg('carta_cara'))||2,nuevas=n(v.nuevas),cartas=st.cartas,antes=cartas-nuevas;
+ var mejor=hay(v.mejor)?v.mejor:'',M=mejor.toUpperCase(),l=[];
+ var previos=retos().filter(function(r){return apuntado(r)&&n(r.numero)<num&&n(r.numero)>n(cfg('base_sobre'))});
+ if(mejor&&max>=umbral)l.push({por:'carta cara ('+mejor+', '+eur(max)+')',g1:'ESTO ME HA SALIDO EN EL SOBRE '+num+' 😱',g2:M+' · ¡VALE '+eurc(max)+' €!',vis:'La carta cara delante de la cámara (3 s), luego el sobre',
+  tit:'¡Me ha salido '+mejor+'! 😱 Vale '+eur(max)+' · Sobre '+num+' de Dominio Delta',ig:'¡Me ha salido '+mejor+' en el sobre '+num+'! 😱 Y vale '+eur(max)+'.',fij:'😱 ¿Os ha salido alguna vez '+mejor+'? ¿Creéis que subirá de precio? 👀'});
+ if(previos.length>=2&&suma>0&&previos.every(function(r){return valorCartas(r)<suma}))l.push({por:'el sobre que más vale del reto ('+eur(suma)+')',g1:'¡MI MEJOR SOBRE HASTA AHORA! 🔥',g2:'VALE '+eurc(suma)+' € · CUESTA '+eurc(precio)+' €',vis:'Sobre rasgándose (sonido real)',
+  tit:'¡Mi MEJOR SOBRE del reto! 🔥 Vale '+eur(suma)+' · Sobre '+num+' de Dominio Delta',ig:'¡Mi mejor sobre del reto hasta ahora! 🔥 Este vale '+eur(suma)+'.',fij:'🔥 ¿Cuál ha sido vuestro mejor sobre de Dominio Delta? 👀'});
+ var h50=Math.floor(gast/50)*50;if(h50>0&&gast-precio<h50)l.push({por:'pasáis de '+h50+' € gastados',g1:'¡YA LLEVO '+h50+' € GASTADOS! 😱',g2:'¿HA MERECIDO LA PENA? 🤔',vis:'Sobre rasgándose (sonido real)',
+  tit:'¡Ya llevo '+h50+' € gastados en Dominio Delta! 😱 ¿Ha merecido la pena? · Sobre '+num,ig:'¡Ya llevo '+h50+' € gastados en Dominio Delta! 😱 ¿Ha merecido la pena?',fij:'💸 ¿Cuánto os habéis gastado vosotros en cartas este año? 👀'});
+ var mitad=Math.ceil(tot/2);
+ if(antes<mitad&&cartas>=mitad)l.push({por:'llegáis a medio álbum',g1:'¡YA TENGO MEDIO ÁLBUM! 📖',g2:cartas+'/'+tot+' CARTAS',vis:'Páginas del álbum (2 s), luego el sobre',tit:'¡Ya tengo MEDIO ÁLBUM de Dominio Delta! 📖 Sobre '+num,ig:'¡Ya tengo medio álbum de Dominio Delta! 📖',fij:'📖 ¿Cuántos sobres creéis que me faltan para completarlo? 👀'});
+ else if(Math.floor(cartas/25)>Math.floor(antes/25))l.push({por:'llegáis a '+Math.floor(cartas/25)*25+' cartas',g1:'¡'+Math.floor(cartas/25)*25+' CARTAS EN EL ÁLBUM! 🎉',g2:'ME FALTAN '+(tot-cartas),vis:'Páginas del álbum (2 s), luego el sobre',tit:'¡'+Math.floor(cartas/25)*25+' CARTAS en el álbum! 🎉 Sobre '+num+' de Dominio Delta',ig:'¡Ya tengo '+Math.floor(cartas/25)*25+' cartas en el álbum de Dominio Delta! 🎉',fij:'🎉 ¿Cuántos sobres creéis que me faltan para las '+tot+'? 👀'});
+ if(nuevas>=5)l.push({por:nuevas+' cartas nuevas',g1:'¡'+nuevas+' CARTAS NUEVAS DE GOLPE! 🤩',g2:'SOBRE '+num+' · '+cartas+'/'+tot,vis:'Sobre rasgándose (sonido real)',tit:'¡'+nuevas+' cartas NUEVAS en un sobre! 🤩 Sobre '+num+' de Dominio Delta',ig:'¡'+nuevas+' cartas nuevas en un solo sobre! 🤩',fij:'🤩 ¿Cuál es la carta de Dominio Delta que más os gusta? 👀'});
+ if(nuevas===0)l.push({por:'todas repetidas',g1:'¡TODAS REPETIDAS! 😭',g2:'SOBRE '+num+' · 0 CARTAS NUEVAS',vis:'Sobre rasgándose (sonido real)',tit:'TODAS REPETIDAS 😭 Sobre '+num+' de Dominio Delta… ¿sigo comprando?',ig:'Todas repetidas… 😭 Sobre '+num+' sin ninguna carta nueva.',fij:'😭 ¿Qué hacéis con las repetidas: las vendéis, las cambiáis o las guardáis? 👀'});
+ else if(suma<0.6&&nuevas<=2)l.push({por:'sobre flojo ('+eur(suma)+')',g1:'ESTE SOBRE VALE '+eurc(suma)+' €… 😅',g2:'Y ME HA COSTADO '+eurc(precio)+' €',vis:'Sobre rasgándose (sonido real)',tit:'Este sobre vale '+eur(suma)+'… y me costó '+eur(precio)+' 😅 Sobre '+num+' de Dominio Delta',ig:'Este sobre vale '+eur(suma)+'… y me costó '+eur(precio)+' 😅',fij:'😅 ¿Cuál ha sido vuestro peor sobre? 👀'});
+ var F=tot-cartas,gana=st.valor>=gast;
+ var rot=[gana?{por:'vais ganando',g1:'¡YA VALE MÁS DE LO QUE HE GASTADO! 💸',g2:'LLEVO '+gr+' € · VALE '+Math.floor(st.valor)+' €',tit:'¡Ya vale MÁS de lo que he gastado! 💸 Llevo '+gr+' € en Dominio Delta · Sobre '+num,ig:'¡Ya vale más de lo que he gastado! 💸'}
+   :{por:'vais perdiendo '+eur(gast-st.valor),g1:'LLEVO '+gr+' € EN ESTE ÁLBUM 💸',g2:'¿ME SALE A CUENTA? 🤔',tit:'Llevo '+gr+' € en Dominio Delta… ¿me sale a CUENTA? 💸 Sobre '+num,ig:'Llevo '+eurc(gast)+' € en el álbum de Dominio Delta… ¿me sale a cuenta? 💸'},
+  {por:'os faltan '+F+' cartas',g1:'ME FALTAN '+F+' CARTAS 📖',g2:'¿CUÁNTAS CAEN HOY?',tit:'Me faltan '+F+' cartas para completar Dominio Delta 📖 Sobre '+num,ig:'Me faltan '+F+' cartas para completar el álbum de Dominio Delta 📖 ¿Cuántas caen hoy?'},
+  {por:'¿gano o pierdo?',g1:'SOBRE '+num+': ¿GANO O PIERDO? 💸',g2:'LLEVO '+eurc(gast)+' €',tit:'Sobre '+num+' de Dominio Delta: ¿GANO o PIERDO? 💸 Llevo '+gr+' €',ig:'Sobre '+num+' de Dominio Delta: ¿gano o pierdo? 💸'},
+  {por:'¿cuánto vale un sobre?',g1:'¿CUÁNTO VALE ESTE SOBRE? 🤔',g2:'ME HA COSTADO '+eurc(precio)+' €',tit:'¿Cuánto vale de verdad un sobre de Dominio Delta? 🤔 Sobre '+num,ig:'¿Cuánto vale de verdad un sobre de Dominio Delta? 🤔 Este me costó '+eurc(precio)+' €.'}];
+ var r=pick(rot,num);r.vis='Sobre rasgándose (sonido real)';r.fij=pick(['💸 ¿Voy ganando o perdiendo? ¿Cuántos sobres creéis que me faltan? 👀','📖 ¿Qué carta de Dominio Delta os falta a vosotros? 👀','🤔 ¿Seguiríais comprando sobres o compraríais las cartas sueltas? 👀','💸 ¿Cuánto os cuesta un sobre en vuestro país? 👀'],num);
+ l.push(r);return l}
 function guionReto(v,g){
- var num=n(v.numero),st=estadoReto(num),ok=apuntado(v)&&st.completo,gast=st.gastado;
- var X=ok?String(st.cartas):'[X]',V=ok?eurc(st.valor):'[V]',G=eurc(gast),gr=Math.floor(gast);
- var gana=ok&&st.valor>=gast;
+ var num=n(v.numero),st=estadoReto(num),ok=apuntado(v)&&st.completo,gast=st.gastado,tot=cfg('total_album');
+ var X=ok?String(st.cartas):'[X]',V=ok?eurc(st.valor):'[V]',G=eurc(gast),gana=ok&&st.valor>=gast;
  var mejor=hay(v.mejor)?v.mejor.toUpperCase():'(nombre de la carta)';
- g.marc='CARTAS '+X+'/'+cfg('total_album')+' · GASTADO '+G+' € · VALOR '+V+' €';
- if(!apuntado(v))g.notas.push('<b>Falta apuntar el sobre:</b> cuando lo apuntéis, el guion se rellena solo con los números y el gancho.');
- else if(!st.completo)g.notas.push('<b>Faltan sobres anteriores por apuntar</b> ('+(baseOk()?'sobre '+st.faltan.join(', '):'punto de partida en Ajustes')+'): hasta entonces los números no son exactos.');
- var g1,g2,tit;
- if(!ok){g1='LLEVO '+gr+' € EN ESTE ÁLBUM 💸';g2='¿ME SALE A CUENTA? 🤔';tit='Llevo '+gr+' € en Dominio Delta… ¿me sale a CUENTA? 💸 Sobre '+num}
- else if(gana){g1='¡YA VALE MÁS DE LO QUE HE GASTADO! 💸';g2='LLEVO '+gr+' € · VALE '+Math.floor(st.valor)+' €';tit='¡Ya vale MÁS de lo que he gastado! 💸 Llevo '+gr+' € en Dominio Delta · Sobre '+num;
-  g.notas.push('<b>Gancho elegido solo:</b> vais ganando (+'+eur(st.valor-gast)+').')}
- else{g1='LLEVO '+gr+' € EN ESTE ÁLBUM 💸';g2='¿ME SALE A CUENTA? 🤔';tit='Llevo '+gr+' € en Dominio Delta… ¿me sale a CUENTA? 💸 Sobre '+num;
-  g.notas.push('<b>Gancho elegido solo:</b> vais perdiendo '+eur(gast-st.valor)+'.')}
- if(ok&&Math.floor(st.cartas/50)>Math.floor((st.cartas-n(v.nuevas))/50)){g.notas.push('<b>¡Hito!</b> Con este sobre llegáis a '+(Math.floor(st.cartas/50)*50)+' cartas: usadlo en el primer segundo («¡'+(Math.floor(st.cartas/50)*50)+' CARTAS EN EL ÁLBUM! 🎉»).')}
- g.filas=[['0–2 s',g1,'Sobre rasgándose (sonido real)'],['2–3 s',g2,'Igual'],['3–6 s','SOBRE '+num+(v.titulo?' · '+v.titulo.toUpperCase():''),'Comunes y poco comunes, acelerado x2'],
-  ['6–8 s','SÍGUEME Y VERÁS SI SALE MEGA-RAYQUAZA 🐉','Reverse Holo, velocidad normal'],['8–10 s','LA ÚLTIMA…','Última carta boca abajo, pausa de 1 s'],
-  ['10–12 s',mejor,'Darle la vuelta'],['12–14 s',X+'/'+cfg('total_album')+' · GASTADO '+G+' € · VALOR '+V+' €','Cartas en abanico'],
-  ['14–17 s',(gana?'¿SEGUIRÉ GANANDO? 👇':'¿GANO O PIERDO? 👇')+(proxTexto(v)?' · '+proxTexto(v):''),'Igual']];
- var seg=n(cfg('objetivo_sorteo'))||50;
- g.textos.Instagram=(gana?'¡Ya vale más de lo que he gastado! 💸':'Llevo '+G+' € en el álbum de Dominio Delta… ¿me sale a cuenta? 💸')+' Sobre '+num+(v.titulo?' · '+v.titulo:'')+'\n\n📖 Álbum: '+X+' / '+cfg('total_album')+'\n💸 Gastado: '+G+' € · Valor: '+V+' €\n\n¿Voy ganando o perdiendo? 👇\n🎁 A '+seg+' seguidores sorteo una carta entre quienes me sigan.\n\n#pokemontcg #cartaspokemon #dominiodelta #abriendosobres #pokemonespaña';
- g.textos.TikTok=(gana?'¡Ya vale más de lo que he gastado! 💸':'Llevo '+G+' € en Dominio Delta… ¿me sale a cuenta? 💸')+' Sobre '+num+' · '+X+'/'+cfg('total_album')+' · 🎁 A '+seg+' seguidores sorteo una carta 👇 #pokemon #pokemontcg #cartaspokemon #dominiodelta #abriendosobres #packopening #pokemonespaña';
- g.textos['YouTube · título']=tit+' #pokemon #pokemontcg #shorts';
- g.textos['YouTube · descripción']='Sobre '+num+' del reto: completar el álbum de Dominio Delta ('+cfg('total_album')+' cartas) enseñando todo lo que gasto 💸\n📖 Álbum: '+X+' / '+cfg('total_album')+'\n💸 Gastado: '+G+' € · Valor: '+V+' €\n\n¿Voy ganando o perdiendo? 👇\n🎁 Cuando el canal llegue a '+seg+' suscriptores, sorteo una carta entre quienes estén suscritos.\n\nNuevo sobre de Dominio Delta cada martes, jueves y sábado · Caza de hits del 30 aniversario los domingos 🎴\nTambién en Instagram y TikTok: @mefaltauna.tcg\n\n#pokemon #pokemontcg #dominiodelta #shorts';
- g.textos.Fijado='💸 ¿Voy ganando o perdiendo? ¿Cuántos sobres creéis que me faltan para completarlo? 👀';
+ g.marc='CARTAS '+X+'/'+tot+' · GASTADO '+G+' € · VALOR '+V+' €';
+ var h;
+ if(!apuntado(v)){g.notas.push('<b>Falta apuntar el sobre:</b> cuando lo apuntéis, el guion se rellena solo con los números y elige el gancho según lo que haya salido.');
+  h={g1:'LLEVO '+Math.floor(gast)+' € EN ESTE ÁLBUM 💸',g2:'¿ME SALE A CUENTA? 🤔',vis:'Sobre rasgándose (sonido real)',tit:'Llevo '+Math.floor(gast)+' € en Dominio Delta… ¿me sale a CUENTA? 💸 Sobre '+num,ig:'Llevo '+G+' € en el álbum de Dominio Delta… ¿me sale a cuenta? 💸',fij:'💸 ¿Voy ganando o perdiendo? 👀'}}
+ else if(!st.completo){g.notas.push('<b>Faltan sobres anteriores por apuntar</b> ('+(baseOk()?'sobre '+st.faltan.join(', '):'punto de partida en Ajustes')+'): hasta entonces los números no son exactos.');
+  h=ganchosReto(v,st,num).slice(-1)[0]}
+ else{var ls=ganchosReto(v,st,num);h=ls[0];
+  g.notas.push('<b>Gancho elegido solo:</b> '+e(h.por)+'.'+(ls.length>1?' <span style="color:var(--gris)">También podríais usar: '+ls.slice(1).map(function(x){return e(x.por)}).join(' · ')+'.</span>':''))}
+ var cta=pick(['SÍGUEME Y VERÁS SI SALE MEGA-RAYQUAZA 🐉','SÍGUEME HASTA COMPLETAR EL ÁLBUM 📖','SÍGUEME: A '+(n(cfg('objetivo_sorteo'))||50)+' SORTEO UNA CARTA 🎁','¿ME AYUDAS A LLEGAR A '+tot+'? SÍGUEME 📖'],num);
+ var preg=pick(gana?['¿SEGUIRÉ GANANDO? 👇','¿CUÁNTOS SOBRES ME FALTAN? 👇','¿QUÉ CARTA TE FALTA A TI? 👇']:['¿GANO O PIERDO? 👇','¿CUÁNTOS SOBRES ME FALTAN? 👇','¿SEGUIRÍAS COMPRANDO? 👇','¿QUÉ CARTA TE FALTA A TI? 👇'],num);
+ var sig=proxTexto(v);
+ g.filas=[['0–2 s',h.g1,h.vis],['2–3 s',h.g2,'Sobre rasgándose'],['3–6 s','SOBRE '+num+(v.titulo?' · '+v.titulo.toUpperCase():''),'Comunes y poco comunes, acelerado x2'],
+  ['6–8 s',cta,'Reverse Holo, velocidad normal'],['8–10 s','LA ÚLTIMA…','Última carta boca abajo, pausa de 1 s'],
+  ['10–12 s',mejor,'Darle la vuelta'],['12–14 s',X+'/'+tot+' · GASTADO '+G+' € · VALOR '+V+' €','Cartas en abanico'],
+  ['14–17 s',preg+(sig?' · '+sig:''),'Igual']];
+ var seg=n(cfg('objetivo_sorteo'))||50,pregTx=cap(preg.replace(' 👇','').replace('¿',''));
+ g.textos.Instagram=h.ig+' Sobre '+num+(v.titulo?' · '+v.titulo:'')+'\n\n📖 Álbum: '+X+' / '+tot+'\n💸 Gastado: '+G+' € · Valor: '+V+' €\n\n¿'+pregTx+' 👇\n🎁 A '+seg+' seguidores sorteo una carta entre quienes me sigan.\n\n#pokemontcg #cartaspokemon #dominiodelta #abriendosobres #pokemonespaña';
+ g.textos.TikTok=h.ig+' Sobre '+num+' · '+X+'/'+tot+' · ¿'+pregTx+' 👇 🎁 A '+seg+' seguidores sorteo una carta #pokemon #pokemontcg #cartaspokemon #dominiodelta #abriendosobres #packopening #pokemonespaña';
+ g.textos['YouTube · título']=h.tit+' #pokemon #pokemontcg #shorts';
+ g.textos['YouTube · descripción']='Sobre '+num+' del reto: completar el álbum de Dominio Delta ('+tot+' cartas) enseñando todo lo que gasto 💸\n'+h.ig+'\n📖 Álbum: '+X+' / '+tot+'\n💸 Gastado: '+G+' € · Valor: '+V+' €\n\n¿'+pregTx+' 👇\n🎁 Cuando el canal llegue a '+seg+' suscriptores, sorteo una carta entre quienes estén suscritos.\n\nNuevo sobre de Dominio Delta cada martes, jueves y sábado · Caza de hits del 30 aniversario los domingos 🎴\nTambién en Instagram y TikTok: @mefaltauna.tcg\n\n#pokemon #pokemontcg #dominiodelta #shorts';
+ g.textos.Fijado=h.fij;
  g.tabs=['Montaje','Instagram','TikTok','YouTube','Fijado']}
 function guionCaza(v,g){
  var num=n(v.numero),H=hitsFaltan(num),P=hay(v.precio)?eurc(n(v.precio)):'[P]',hit=apuntado(v)&&hay(v.hit),nom=hit?nombreHit(v.hit):'';
@@ -462,7 +490,7 @@ function guardarVideo(id){
  var d={};['fecha','hora','tipo','numero','titulo','nota'].forEach(function(c){d[c]=$('v-'+c).value.trim()});
  if(!d.fecha){aviso('Falta la fecha',true);return}
  api({accion:'video',id:id||'',datos:d}).then(function(j){sel=id||j.resultado;mes=d.fecha.slice(0,7);cerrar();pintar();aviso('Guardado')}).catch(fallo)}
-var CAMPOS_AJ=[['base_sobre','Último sobre antes de la página'],['base_cartas','Cartas en el álbum tras ese sobre'],['base_valor','Valor de la colección tras ese sobre (€)'],['precio_sobre','Precio por sobre del reto (€)'],['total_album','Cartas del álbum'],['hits_total','Hits que faltaban al empezar (si no hay lista)'],['seg_yt','Suscriptores YouTube'],['seg_ig','Seguidores Instagram'],['seg_tt','Seguidores TikTok'],['objetivo_sorteo','Objetivo del sorteo']];
+var CAMPOS_AJ=[['base_sobre','Último sobre antes de la página'],['base_cartas','Cartas en el álbum tras ese sobre'],['base_valor','Valor de la colección tras ese sobre (€)'],['precio_sobre','Precio por sobre del reto (€)'],['total_album','Cartas del álbum'],['hits_total','Hits que faltaban al empezar (si no hay lista)'],['seg_yt','Suscriptores YouTube'],['seg_ig','Seguidores Instagram'],['seg_tt','Seguidores TikTok'],['objetivo_sorteo','Objetivo del sorteo'],['carta_cara','Carta «cara» a partir de (€)']];
 function abrirAjustes(){
  var x=cabVen(null,'','Ajustes')+'<div class="vcue"><div class="vizq"><div class="grid2">'+CAMPOS_AJ.map(function(c){return '<div><label class="fl">'+c[1].toUpperCase()+'</label><input class="in" id="aj-'+c[0]+'" value="'+e(cfg(c[0]))+'"></div>'}).join('')+'</div>';
  var pend=hitsLista().filter(function(h){return h.conseguido!=='sí'}),cons=hitsLista().filter(function(h){return h.conseguido==='sí'});
