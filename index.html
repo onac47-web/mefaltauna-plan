@@ -105,7 +105,9 @@ input.in:focus,textarea.in:focus,select.in:focus{outline:2px solid var(--oscuro)
 .bal .t{font-size:11px;font-weight:700;color:var(--gris);display:flex;justify-content:space-between}
 .bal .nums{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0}
 .bal .nums b{font-size:22px;font-weight:800;display:block}.bal .nums span{font-size:11px;color:var(--gris)}
-.bal p{margin:0;font-size:12px;font-weight:600}
+.bal p{margin:10px 0 0;font-size:12px;font-weight:600}
+.bt{width:100%;border-collapse:collapse;font-size:12px;margin:4px 0 6px}.bt th{font-size:10px;color:var(--gris);text-align:right;padding:4px}.bt th:first-child{text-align:left}.bt td{padding:6px 4px;border-top:1px solid var(--linea);text-align:right;font-weight:700}.bt td:first-child{text-align:left;color:var(--gris);font-weight:600}
+.bm{font-size:12px;margin:3px 0}
 .pend{background:#fff;border:1px solid var(--linea);border-radius:12px;padding:10px 12px;margin-top:14px}
 .pend .f{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--linea)}
 .pend .f:first-of-type{border-top:0}
@@ -256,6 +258,11 @@ function guion(v){
  var g={tabs:[],marc:'',notas:[],filas:[],textos:{}};
  if(v.tipo==='Reto')guionReto(v,g);else if(v.tipo==='Caza')guionCaza(v,g);else guionExtra(v,g);
  if(hay(v.nota))g.notas.unshift('<b>Nota:</b> '+e(v.nota));
+ if(hay(v.guion)){try{var p=JSON.parse(v.guion);
+   if(p.marc)g.marc=p.marc;if(p.filas)g.filas=p.filas;if(p.textos)Object.keys(p.textos).forEach(function(k){g.textos[k]=p.textos[k]});
+   g.notas=(p.notas||[]).map(function(x){return e(x)}).concat(hay(v.nota)?['<b>Nota:</b> '+e(v.nota)]:[]);
+   g.notas.unshift('<b>Guion personalizado</b> (preparado en el chat). <button class="btn txt peq" data-accion="singuion">Usar el automático</button>');g.propio=true}
+  catch(x){g.notas.unshift('<b>Guion:</b> '+e(v.guion))}}
  return g}
 function proxTexto(v){var s=siguiente(v,'Reto');if(!s)return'';return 'EL '+DIAS[fechaD(s.fecha).getDay()].toUpperCase()+', SOBRE '+s.numero}
 function pick(l,k){return l[((k%l.length)+l.length)%l.length]}
@@ -410,10 +417,21 @@ function tareas(){
  x+='<div class="nueva"><input class="in" id="ntarea" placeholder="Nueva tarea…" maxlength="200"><button class="btn osc" data-accion="tarea">Añadir</button></div>';
  if(hechas)x+='<button class="btn txt" data-accion="verhechas">'+(verHechas?'Ocultar hechas':'Ver hechas')+'</button>';
  return x}
+var REDBAL=[['yt','YouTube'],['ig','Instagram'],['tt','TikTok']];
+function bal(b,red,c){if(red==='yt')return c==='vis'?b.visualizaciones:c==='seg'?b.suscriptores:c==='inter'?b.yt_inter:c==='mejor'?b.mejor_video:b.mejor_vis;return b[red+'_'+(c==='mejor_vis'?'mejor_vis':c)]}
+function miles(v){var r=Math.round(v*10)/10,t=String(Math.floor(Math.abs(r))).replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (r<0?'−':'')+t+(r%1?','+String(Math.round(Math.abs(r)*10)%10):'')}
+function num(x){return hay(x)?miles(n(x)):'–'}
 function balance(){
  var l=(D.Balance||[]).slice().sort(function(a,b){return b.mes.localeCompare(a.mes)});
  var x='<h2>Balance mensual <button class="btn peq sec" data-accion="balance" style="float:right">+ Mes</button></h2>';
- x+=l.map(function(b){return '<div class="bal"><div class="t"><span>'+nombreMes(b.mes).toUpperCase()+' · YOUTUBE</span><button class="btn txt peq" data-balance="'+b.id+'">Editar</button></div><div class="nums"><div><b>'+Number(n(b.visualizaciones)).toLocaleString('es-ES')+'</b><span>visualizaciones</span></div><div><b>+'+e(b.suscriptores)+'</b><span>suscriptores</span></div><div><b>'+e(b.horas)+' h</b><span>vistas</span></div><div><b>'+Number(n(b.mejor_vis)).toLocaleString('es-ES')+'</b><span>mejor vídeo</span></div></div><p>'+e(b.nota||b.mejor_video)+'</p></div>'}).join('')||'<p style="color:var(--gris)">Sin meses apuntados.</p>';
+ x+=l.map(function(b){
+  var tv=0,ts=0;REDBAL.forEach(function(r){tv+=n(bal(b,r[0],'vis'));ts+=n(bal(b,r[0],'seg'))});
+  var fila=function(nom,c,pre){return '<tr><td>'+nom+'</td>'+REDBAL.map(function(r){var v=bal(b,r[0],c);return '<td>'+(hay(v)?(pre&&n(v)>0?'+':'')+num(v):'–')+'</td>'}).join('')+'</tr>'};
+  var mej=REDBAL.map(function(r){var t=bal(b,r[0],'mejor'),v=bal(b,r[0],'mejor_vis');return hay(t)?'<div class="bm"><b>'+r[1]+':</b> '+e(t)+(hay(v)?' · '+num(v):'')+'</div>':''}).join('');
+  return '<div class="bal"><div class="t"><span>'+nombreMes(b.mes).toUpperCase()+'</span><button class="btn txt peq" data-balance="'+b.id+'">Editar</button></div>'+
+  '<div class="nums"><div><b>'+miles(tv)+'</b><span>visualizaciones (3 redes)</span></div><div><b>+'+miles(ts)+'</b><span>seguidores nuevos</span></div>'+(hay(b.horas)?'<div><b>'+e(b.horas)+' h</b><span>vistas en YouTube</span></div>':'')+'</div>'+
+  '<table class="bt"><tr><th></th>'+REDBAL.map(function(r){return '<th>'+r[1]+'</th>'}).join('')+'</tr>'+fila('Visualizaciones','vis')+fila('Seguidores','seg',true)+fila('Interacciones','inter')+'</table>'+
+  (mej?'<div class="lbl">MEJOR VÍDEO</div>'+mej:'')+(hay(b.nota)?'<p>'+e(b.nota)+'</p>':'')+'</div>'}).join('')||'<p style="color:var(--gris)">Sin meses apuntados.</p>';
  return x}
 
 // ---------- ventanas ----------
@@ -503,12 +521,16 @@ function guardarAjustes(){
  var hits=$('aj-hits').value.split('\n').map(function(s){return s.trim()}).filter(String);
  var antes=hitsLista().filter(function(h){return h.conseguido!=='sí'}).map(function(h){return h.nombre}).join('\n');
  api({accion:'ajustes',valores:val,hits:hits.join('\n')!==antes?hits:null}).then(function(){cerrar();pintar();aviso('Ajustes guardados')}).catch(fallo)}
+var CAMPOS_BAL=[['YouTube',[['visualizaciones','Visualizaciones'],['suscriptores','Suscriptores nuevos'],['yt_inter','Interacciones'],['horas','Horas vistas'],['mejor_video','Mejor vídeo'],['mejor_vis','Visualizaciones del mejor']]],
+ ['Instagram',[['ig_vis','Visualizaciones'],['ig_seg','Seguidores nuevos'],['ig_inter','Interacciones'],['ig_mejor','Mejor reel'],['ig_mejor_vis','Visualizaciones del mejor']]],
+ ['TikTok',[['tt_vis','Visualizaciones'],['tt_seg','Seguidores nuevos'],['tt_inter','Interacciones'],['tt_mejor','Mejor vídeo'],['tt_mejor_vis','Visualizaciones del mejor']]]];
 function abrirBalance(id){
  var b=id?D.Balance.filter(function(x){return x.id===id})[0]:{mes:hoyIso().slice(0,7)};
- var campos=[['mes','Mes (AAAA-MM)'],['visualizaciones','Visualizaciones'],['suscriptores','Suscriptores nuevos'],['horas','Horas vistas'],['mejor_video','Mejor vídeo'],['mejor_vis','Visualizaciones del mejor']];
- var x=cabVen(null,'',id?'Editar balance':'Nuevo mes')+'<div class="vcue"><div class="vizq"><div class="grid2">'+campos.map(function(c){return '<div><label class="fl">'+c[1].toUpperCase()+'</label><input class="in" id="b-'+c[0]+'" value="'+e(b[c[0]]||'')+'"></div>'}).join('')+'</div><label class="fl">CONCLUSIÓN</label><textarea class="in" id="b-nota" rows="3">'+e(b.nota||'')+'</textarea></div></div>';
+ var x=cabVen(null,'',id?'Editar balance':'Nuevo mes')+'<div class="vcue"><div class="vizq"><label class="fl">MES (AAAA-MM)</label><input class="in" id="b-mes" value="'+e(b.mes||'')+'" style="max-width:200px">';
+ x+=CAMPOS_BAL.map(function(r){return '<div class="lbl" style="margin-top:18px;font-size:12px;color:var(--texto)">'+r[0].toUpperCase()+'</div><div class="grid2">'+r[1].map(function(c){return '<div><label class="fl">'+c[1].toUpperCase()+'</label><input class="in" id="b-'+c[0]+'" value="'+e(b[c[0]]||'')+'"></div>'}).join('')+'</div>'}).join('');
+ x+='<label class="fl">CONCLUSIÓN</label><textarea class="in" id="b-nota" rows="3">'+e(b.nota||'')+'</textarea></div></div>';
  x+='<div class="vpie"><span class="tx"></span><button class="btn" data-accion="guardarbalance" data-id="'+(id||'')+'">Guardar</button></div>';abrir(x,true)}
-function guardarBalance(id){var d={};['mes','visualizaciones','suscriptores','horas','mejor_video','mejor_vis','nota'].forEach(function(c){d[c]=$('b-'+c).value.trim()});
+function guardarBalance(id){var d={mes:$('b-mes').value.trim(),nota:$('b-nota').value.trim()};CAMPOS_BAL.forEach(function(r){r[1].forEach(function(c){d[c[0]]=$('b-'+c[0]).value.trim()})});
  api({accion:'balance',id:id||'',datos:d}).then(function(){cerrar();pintar();aviso('Balance guardado')}).catch(fallo)}
 
 // ---------- copiar ----------
@@ -539,6 +561,7 @@ document.addEventListener('click',function(ev){
  else if(a==='borrarvideo'){if(confirm('¿Quitar este vídeo del plan?'))api({accion:'borrarVideo',id:sel}).then(function(){sel=null;cerrar();pintar()}).catch(fallo)}
  else if(a==='desapuntar'){if(confirm('¿Borrar lo apuntado de este vídeo?'))api({accion:'desapuntar',id:apunte.id}).then(function(){cerrar();pintar();aviso('Apunte borrado')}).catch(fallo)}
  else if(a==='guardarajustes')guardarAjustes();
+ else if(a==='singuion'){if(confirm('¿Quitar el guion personalizado y usar el automático?'))api({accion:'video',id:sel,datos:{guion:''}}).then(function(){pintar();aviso('Guion automático')}).catch(fallo)}
  else if(a==='balance')abrirBalance(null);
  else if(a==='guardarbalance')guardarBalance(t.dataset.id);
  else if(a==='tarea'){var tx=$('ntarea').value.trim();if(!tx)return;api({accion:'nuevaTarea',texto:tx}).then(function(){pintar();aviso('Tarea añadida')}).catch(fallo)}

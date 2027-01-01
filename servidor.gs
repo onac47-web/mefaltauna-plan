@@ -8,14 +8,15 @@ var ZONA = 'Europe/Madrid';
 
 var CAB = {
   Videos: ['id', 'fecha', 'hora', 'tipo', 'numero', 'titulo', 'nota', 'grabado', 'montado', 'ig', 'tt', 'yt', 'fijado',
-           'nuevas', 'c1', 'c2', 'c3', 'mejor', 'repetida', 'precio', 'hit', 'apuntado', 'oculto'],
+           'nuevas', 'c1', 'c2', 'c3', 'mejor', 'repetida', 'precio', 'hit', 'apuntado', 'oculto', 'guion'],
   Hits: ['id', 'nombre', 'conseguido', 'video'],
   Tareas: ['id', 'texto', 'hecho', 'fecha_hecho', 'oculto'],
   Ajustes: ['clave', 'valor', 'explicacion'],
-  Balance: ['id', 'mes', 'visualizaciones', 'suscriptores', 'horas', 'mejor_video', 'mejor_vis', 'nota']
+  Balance: ['id', 'mes', 'visualizaciones', 'suscriptores', 'horas', 'mejor_video', 'mejor_vis', 'nota',
+            'ig_vis', 'ig_seg', 'ig_inter', 'ig_mejor', 'ig_mejor_vis', 'tt_vis', 'tt_seg', 'tt_inter', 'tt_mejor', 'tt_mejor_vis', 'yt_inter']
 };
 var MARCAS = ['grabado', 'montado', 'ig', 'tt', 'yt', 'fijado'];
-var EDITABLES = ['fecha', 'hora', 'tipo', 'numero', 'titulo', 'nota'];
+var EDITABLES = ['fecha', 'hora', 'tipo', 'numero', 'titulo', 'nota', 'guion'];
 var APUNTE = ['nuevas', 'c1', 'c2', 'c3', 'mejor', 'repetida', 'precio', 'hit'];
 var AJUSTES = [
   ['precio_sobre', '4,49', 'Precio que se cuenta por cada sobre del reto'],
@@ -44,8 +45,25 @@ function json(x) {
   return ContentService.createTextOutput(JSON.stringify(x)).setMimeType(ContentService.MimeType.JSON);
 }
 
+// Añade a las pestañas las columnas nuevas de versiones posteriores del código (sin tocar los datos).
+function asegurarColumnas() {
+  var ss = SpreadsheetApp.getActive();
+  Object.keys(CAB).forEach(function (t) {
+    var h = ss.getSheetByName(t);
+    if (!h) return;
+    var cab = h.getRange(1, 1, 1, Math.max(1, h.getLastColumn())).getDisplayValues()[0];
+    var faltan = CAB[t].filter(function (c) { return cab.indexOf(c) < 0; });
+    if (!faltan.length) return;
+    var col = cab.filter(String).length + 1;
+    if (h.getMaxColumns() < col + faltan.length - 1) h.insertColumnsAfter(h.getMaxColumns(), col + faltan.length - 1 - h.getMaxColumns());
+    h.getRange(1, col, h.getMaxRows(), faltan.length).setNumberFormat('@');
+    h.getRange(1, col, 1, faltan.length).setValues([faltan]).setFontWeight('bold');
+  });
+}
+
 function doGet(e) {
   var p = (e && e.parameter) || {};
+  asegurarColumnas();
   if (p.accion === 'datos') {
     if (p.k !== clave()) return json({ error: 'clave' });
     return json({ datos: getDatos() });
@@ -62,6 +80,7 @@ function doPost(e) {
     var candado = LockService.getScriptLock();
     candado.waitLock(10000);
     try {
+      asegurarColumnas();
       var r = accion(p);
       return json({ ok: true, resultado: r, datos: getDatos() });
     } finally {
@@ -92,7 +111,7 @@ function accion(p) {
       return cambiar('Videos', p.id, vacio);
     case 'video':
       var d = {};
-      EDITABLES.forEach(function (c) { if (c in p.datos) d[c] = limpio(p.datos[c]); });
+      EDITABLES.forEach(function (c) { if (c in p.datos) d[c] = limpio(p.datos[c], c === 'guion' ? 30000 : 500); });
       if (p.id) return cambiar('Videos', p.id, d);
       return nueva('Videos', d);
     case 'borrarVideo':
@@ -117,7 +136,7 @@ function accion(p) {
 }
 
 function campo(k, v) { var o = {}; o[k] = v; return o; }
-function limpio(v) { return v == null ? '' : String(v).slice(0, 500); }
+function limpio(v, max) { return v == null ? '' : String(v).slice(0, max || 500); }
 function ahora() { return Utilities.formatDate(new Date(), ZONA, 'yyyy-MM-dd HH:mm'); }
 
 function hoja(nombre) {
@@ -213,6 +232,7 @@ function desmarcarHits(video) {
 
 function preparar() {
   var ss = SpreadsheetApp.getActive();
+  asegurarColumnas();
   Object.keys(CAB).forEach(function (t) {
     var h = ss.getSheetByName(t);
     if (h) return;
