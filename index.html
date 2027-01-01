@@ -189,7 +189,7 @@ input.in:focus,textarea.in:focus,select.in:focus{outline:2px solid var(--oscuro)
 </head>
 <body>
 <header><div class="logo"><span>?</span></div><h1>Me falta una<span class="sol"> · Plan</span></h1>
-<select id="selmes" aria-label="Mes"></select><button class="hbtn" id="bajustes" title="Ajustes">Ajustes</button></header>
+<select id="selmes" aria-label="Mes"></select><button class="hbtn" id="bmes" title="Crear el mes siguiente">+ Mes</button><button class="hbtn" id="bajustes" title="Ajustes">Ajustes</button></header>
 <main id="app"><div class="cargando">Cargando el plan…</div></main>
 <div id="velo"><div class="ven" id="ven"></div></div>
 <div id="aviso"></div>
@@ -534,6 +534,24 @@ document.addEventListener('keydown',function(ev){
  if(ev.key==='Enter'&&apunte&&ev.target.tagName==='INPUT'){ev.preventDefault();guardarApunte(false)}
  if(ev.key==='Enter'&&ev.target.id==='ntarea'){ev.preventDefault();document.querySelector('[data-accion=tarea]').click()}});
 $('bajustes').onclick=function(){if(D)abrirAjustes()};
+$('bmes').onclick=function(){if(D)crearMes()};
+// Crea el mes siguiente al último del plan: reto martes, jueves y sábado; caza de hits el domingo.
+function planMes(k){
+ var d0=fechaD(k+'-01'),dias=new Date(d0.getFullYear(),d0.getMonth()+1,0).getDate(),l=[];
+ var sr=retos().reduce(function(m,v){return Math.max(m,n(v.numero))},n(cfg('base_sobre'))),sc=cazas().reduce(function(m,v){return Math.max(m,n(v.numero))},0);
+ for(var d=1;d<=dias;d++){var f=k+'-'+('0'+d).slice(-2),w=fechaD(f).getDay(),tipo=(w===2||w===4||w===6)?'Reto':w===0?'Caza':'';
+  if(!tipo||D.Videos.some(function(v){return v.fecha===f&&v.tipo===tipo}))continue;
+  l.push({fecha:f,hora:'19:00',tipo:tipo,numero:String(tipo==='Reto'?++sr:++sc),titulo:'',nota:''})}
+ return l}
+function crearMes(){
+ var ms=meses(),ult=ms[ms.length-1],d=fechaD(ult+'-01');d.setMonth(d.getMonth()+1);var k=iso(d).slice(0,7),l=planMes(k);
+ var r=l.filter(function(x){return x.tipo==='Reto'}),c=l.filter(function(x){return x.tipo==='Caza'});
+ if(!l.length){aviso(nombreMes(k)+' ya está creado');return}
+ if(!confirm('¿Crear '+nombreMes(k)+'?\n\n'+r.length+' sobres del reto (del '+r[0].numero+' al '+r[r.length-1].numero+'), martes, jueves y sábado\n'+c.length+' cazas de hits (#'+c[0].numero+' a #'+c[c.length-1].numero+'), los domingos\n\nLuego podéis mover o quitar cualquiera.'))return;
+ var b=$('bmes');b.disabled=true;var i=0;
+ (function sig(){if(i>=l.length){b.disabled=false;mes=k;semIni=null;pintar();aviso(nombreMes(k)+' creado');return}
+  aviso('Creando '+nombreMes(k)+'… '+(i+1)+' de '+l.length);
+  api({accion:'video',id:'',datos:l[i]}).then(function(){i++;sig()}).catch(function(x){b.disabled=false;pintar();fallo(x)})})()}
 function cargar(){
  if(!CLAVE){$('app').innerHTML='<div class="cargando">Falta la clave. Abrid el enlace completo que os he pasado (el que termina en #…).</div>';return}
  return api().then(pintar).catch(function(x){$('app').innerHTML='<div class="cargando">'+(x.message==='clave'?'La clave del enlace no es correcta.':'No se ha podido cargar el plan: '+e(x.message))+'</div>'})}
